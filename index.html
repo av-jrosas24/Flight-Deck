@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flight Deck — Private Pilot Ground School</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #10161d;
+    --panel: #1a222b;
+    --panel-raised: #202a35;
+    --line: #2b3742;
+    --amber: #f2a93b;
+    --amber-dim: #b47f2e;
+    --green: #3fae7a;
+    --red: #d65a4a;
+    --text: #e8edf2;
+    --text-muted: #8b97a5;
+    --text-faint: #5c6874;
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  .wrap { max-width: 760px; margin: 0 auto; padding: 32px 20px 80px; }
+
+  /* Header / gauge strip */
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 24px;
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  h1 span { color: var(--amber); }
+
+  .tagline { color: var(--text-muted); font-size: 13.5px; max-width: 360px; }
+
+  .gauges {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+
+  .gauge {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 14px 16px;
+  }
+
+  .gauge .num {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    color: var(--amber);
+    line-height: 1;
+  }
+
+  .gauge .label {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+
+  /* Mode toggle */
+  .modes {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .mode-btn {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--text-muted);
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 14px;
+    padding: 11px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+  }
+
+  .mode-btn.active {
+    color: var(--bg);
+    background: var(--amber);
+    border-color: var(--amber);
+  }
+
+  .mode-btn:not(.active):hover { border-color: var(--amber-dim); color: var(--text); }
+
+  /* Topic selector */
+  .topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+
+  .topic-chip {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 7px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+  }
+
+  .topic-chip.active {
+    border-color: var(--green);
+    color: var(--green);
+    background: rgba(63, 174, 122, 0.1);
+  }
+
+  /* Card area */
+  .stage { min-height: 340px; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 28px;
+  }
+
+  .card-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-faint);
+    margin-bottom: 18px;
+  }
+
+  .q-text {
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.4;
+    margin-bottom: 22px;
+  }
+
+  .options { display: flex; flex-direction: column; gap: 10px; }
+
+  .opt {
+    text-align: left;
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14.5px;
+    padding: 13px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    gap: 10px;
+  }
+
+  .opt:hover:not(:disabled) { border-color: var(--amber-dim); }
+
+  .opt .letter {
+    font-family: var(--font-mono);
+    color: var(--text-faint);
+    flex-shrink: 0;
+  }
+
+  .opt.correct { border-color: var(--green); background: rgba(63, 174, 122, 0.12); }
+  .opt.incorrect { border-color: var(--red); background: rgba(214, 90, 74, 0.12); }
+  .opt:disabled { cursor: default; opacity: 0.85; }
+
+  .explain {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    font-size: 13.5px;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+
+  .explain strong { color: var(--text); }
+
+  .stage-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 18px;
+  }
+
+  .next-btn {
+    background: var(--amber);
+    color: var(--bg);
+    border: none;
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 14px;
+    padding: 11px 20px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .next-btn:disabled { opacity: 0.35; cursor: default; }
+
+  .score-line { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }
+  .score-line b { color: var(--amber); }
+
+  /* Flashcard mode */
+  .flash-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 44px 28px;
+    text-align: center;
+    cursor: pointer;
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .flash-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-faint);
+    letter-spacing: 0.02em;
+  }
+
+  .flash-front {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .flash-back {
+    font-size: 14.5px;
+    color: var(--text-muted);
+    max-width: 480px;
+    line-height: 1.6;
+    display: none;
+  }
+
+  .flash-card.flipped .flash-back { display: block; }
+  .flash-card.flipped .flash-front { color: var(--amber); }
+
+  .flash-hint { font-size: 12px; color: var(--text-faint); margin-top: 4px; }
+
+  .flash-nav {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 18px;
+  }
+
+  .flash-nav button {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13.5px;
+    padding: 9px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .flash-nav button:hover { border-color: var(--amber-dim); }
+
+  .done-state {
+    text-align: center;
+    padding: 60px 20px;
+  }
+
+  .done-state .big {
+    font-family: var(--font-display);
+    font-size: 40px;
+    color: var(--amber);
+  }
+
+  .done-state p { color: var(--text-muted); margin-top: 8px; font-size: 14px; }
+
+  .reset-link {
+    display: inline-block;
+    margin-top: 18px;
+    color: var(--text-muted);
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  footer {
+    margin-top: 40px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--text-faint);
+    text-align: center;
+  }
+
+  @media (max-width: 480px) {
+    .gauges { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .gauge { padding: 10px 12px; }
+    .gauge .num { font-size: 18px; }
+    h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>Flight <span>Deck</span></h1>
+      <p class="tagline">Private pilot ground school practice — aerodynamics, airspace, weather, and more.</p>
+    </div>
+  </header>
+
+  <div class="gauges">
+    <div class="gauge"><div class="num" id="gauge-answered">0</div><div class="label">Answered</div></div>
+    <div class="gauge"><div class="num" id="gauge-accuracy">—</div><div class="label">Accuracy</div></div>
+    <div class="gauge"><div class="num" id="gauge-streak">0</div><div class="label">Best streak</div></div>
+  </div>
+
+  <div class="modes">
+    <button class="mode-btn active" data-mode="quiz">Quiz</button>
+    <button class="mode-btn" data-mode="flash">Flashcards</button>
+  </div>
+
+  <div class="topics" id="topics"></div>
+
+  <div class="stage" id="stage"></div>
+
+  <footer>Built for self-study. Not affiliated with the FAA — always confirm against current official material before testing.</footer>
+</div>
+
+<script>
+const BANK = {
+  aerodynamics: {
+    label: "Aerodynamics",
+    questions: [
+      {q: "What are the three axes of aircraft movement called?", opts: ["Pitch, yaw, and roll", "Lift, drag, and thrust", "Climb, descend, and cruise", "Rudder, aileron, and elevator"], correct: 0, explain: "An aircraft rotates around three axes: longitudinal (roll), lateral (pitch), and vertical (yaw)."},
+      {q: "Which control surface primarily causes an aircraft to roll?", opts: ["Elevator", "Rudder", "Ailerons", "Flaps"], correct: 2, explain: "Ailerons, located on the outer trailing edge of each wing, move opposite each other to bank the aircraft."},
+      {q: "What happens to lift as the angle of attack increases toward the critical angle?", opts: ["Lift decreases steadily", "Lift increases until the wing stalls", "Lift stays constant", "Lift becomes negative"], correct: 1, explain: "Lift generally increases with angle of attack up to the critical angle, beyond which the airflow separates and the wing stalls."},
+      {q: "What is the primary purpose of the rudder?", opts: ["Control roll", "Control yaw", "Control pitch", "Increase lift"], correct: 1, explain: "The rudder, on the vertical stabilizer, controls yaw — the aircraft's nose moving left or right."},
+      {q: "A stall occurs primarily as a function of:", opts: ["Airspeed alone", "Angle of attack exceeding the critical angle", "Engine power loss", "Altitude"], correct: 1, explain: "A stall is an aerodynamic condition caused by exceeding the critical angle of attack, and can happen at any airspeed or attitude."}
+    ],
+    flashcards: [
+      {front: "Pitch", back: "Rotation around the lateral axis (wingtip to wingtip), controlled by the elevator — moves the nose up or down."},
+      {front: "Yaw", back: "Rotation around the vertical axis, controlled by the rudder — moves the nose left or right."},
+      {front: "Roll", back: "Rotation around the longitudinal axis (nose to tail), controlled by the ailerons — banks the wings."},
+      {front: "Angle of Attack", back: "The angle between the wing's chord line and the relative wind. Exceeding the critical angle of attack causes a stall."},
+      {front: "Adverse Yaw", back: "The tendency of an aircraft to yaw toward the wing with the higher (up) aileron during a turn, due to unequal drag."}
+    ]
+  },
+  systems: {
+    label: "Airplane Systems",
+    questions: [
+      {q: "What is the purpose of carburetor heat?", opts: ["Cool the engine", "Prevent or remove carburetor icing", "Increase fuel efficiency", "Warm the cabin"], correct: 1, explain: "Carburetor heat routes warm air into the carburetor to prevent or clear ice that can form even in above-freezing temperatures."},
+      {q: "In a typical light aircraft, what powers the primary flight instruments' gyros?", opts: ["Electrical system only", "Engine vacuum system and/or electric gyros", "Battery only", "Hydraulic system"], correct: 1, explain: "Many light aircraft use an engine-driven vacuum pump for some gyro instruments, with electrically powered gyros as backup or for others."},
+      {q: "What does the term 'normally aspirated' engine mean?", opts: ["The engine uses a turbocharger", "The engine relies on atmospheric pressure alone for intake air", "The engine is fuel injected", "The engine has no cooling system"], correct: 1, explain: "A normally aspirated engine draws in air at ambient atmospheric pressure, without forced induction like a turbocharger or supercharger."},
+      {q: "What is the function of the alternator in a light aircraft?", opts: ["Store electrical energy", "Generate electrical power to run systems and charge the battery", "Provide backup hydraulic pressure", "Cool the engine oil"], correct: 1, explain: "The alternator generates electrical power in flight and keeps the battery charged, similar to a car's alternator."}
+    ],
+    flashcards: [
+      {front: "Carburetor Icing", back: "Ice forming in the carburetor due to fuel vaporization and pressure drop, which can occur even in warm, humid conditions. Countered with carb heat."},
+      {front: "Magnetos", back: "Self-contained ignition systems that generate spark independent of the aircraft's electrical system — most light aircraft have two, for redundancy."},
+      {front: "Vacuum System", back: "Engine-driven pump system that powers certain gyroscopic instruments like the attitude indicator and heading indicator in older aircraft."},
+      {front: "Pitot-Static System", back: "Provides ram air pressure (pitot) and ambient pressure (static) to instruments like the airspeed indicator, altimeter, and VSI."}
+    ]
+  },
+  airspace: {
+    label: "Airspace & Regs",
+    questions: [
+      {q: "Which class of airspace surrounds most major towered airports and requires an ATC clearance to enter?", opts: ["Class G", "Class E", "Class B", "Class F"], correct: 2, explain: "Class B airspace surrounds the busiest airports and requires an explicit ATC clearance before entry."},
+      {q: "What is the general minimum visibility for VFR flight in Class G airspace during the day, below 1,200 ft AGL?", opts: ["1 statute mile", "3 statute miles", "5 statute miles", "10 statute miles"], correct: 0, explain: "Basic VFR minimums in Class G airspace below 1,200 ft AGL during the day are 1 statute mile visibility, clear of clouds."},
+      {q: "Under Part 61, what is required before a student pilot can fly solo?", opts: ["A private pilot certificate", "An endorsement from an authorized flight instructor", "100 hours of flight time", "A commercial pilot's approval"], correct: 1, explain: "A student pilot must receive specific training and a logbook endorsement from a CFI before each solo flight or phase of flight."},
+      {q: "What does Class E airspace typically represent?", opts: ["Uncontrolled airspace only", "Controlled airspace that isn't Class A, B, C, or D", "Restricted military airspace", "Airspace only above 60,000 ft"], correct: 1, explain: "Class E is controlled airspace that doesn't meet the criteria for Class A, B, C, or D — it's the most widespread controlled airspace type."}
+    ],
+    flashcards: [
+      {front: "Class B Airspace", back: "Surrounds the busiest airports (like major hubs). Shaped like an inverted wedding cake. Requires explicit ATC clearance to enter."},
+      {front: "Class D Airspace", back: "Surrounds smaller towered airports, typically up to 2,500 ft AGL. Requires two-way radio communication established before entry."},
+      {front: "Class G Airspace", back: "Uncontrolled airspace, typically near the surface. Has the least restrictive rules but still requires basic VFR weather minimums."},
+      {front: "NOTAM", back: "Notice to Air Missions — time-critical information about changes to airspace, hazards, or airport conditions that pilots must check before flying."}
+    ]
+  },
+  weather: {
+    label: "Weather",
+    questions: [
+      {q: "What does a METAR report primarily provide?", opts: ["A forecast for the next 24 hours", "A routine surface weather observation for a specific airport", "Pilot-reported turbulence only", "Long-range climate data"], correct: 1, explain: "A METAR is a routine, current surface weather observation, typically issued hourly for a specific airport."},
+      {q: "In a METAR, what does 'BKN' indicate?", opts: ["Clear skies", "Broken cloud layer (5/8 to 7/8 sky coverage)", "Blowing snow", "A wind shear alert"], correct: 1, explain: "BKN (broken) describes a cloud layer covering 5/8 to 7/8 of the sky — more coverage than scattered, less than overcast."},
+      {q: "What is a TAF?", opts: ["A type of aircraft", "A terminal aerodrome forecast covering a specific airport", "A radar weather image", "An air traffic control clearance"], correct: 1, explain: "A TAF (Terminal Aerodrome Forecast) predicts weather conditions at an airport, typically covering a 24-30 hour period."},
+      {q: "What weather hazard is most associated with thunderstorms that a VFR pilot should avoid?", opts: ["Clear air turbulence only", "Severe turbulence, hail, and wind shear", "Reduced radio range", "Static electricity in the cockpit only"], correct: 1, explain: "Thunderstorms can produce severe turbulence, hail, lightning, and dangerous wind shear — all serious hazards for light aircraft."}
+    ],
+    flashcards: [
+      {front: "METAR", back: "Routine surface weather observation report for an airport, typically updated hourly. Format includes wind, visibility, weather, clouds, temperature, and altimeter setting."},
+      {front: "TAF", back: "Terminal Aerodrome Forecast — a forecast (not observation) of expected weather conditions at an airport over a set period."},
+      {front: "Density Altitude", back: "Pressure altitude corrected for non-standard temperature. High density altitude (hot, high, humid) reduces aircraft and engine performance."},
+      {front: "Dew Point", back: "The temperature at which air becomes saturated and condensation forms. A small spread between temperature and dew point signals fog/cloud risk."}
+    ]
+  },
+  navigation: {
+    label: "Navigation",
+    questions: [
+      {q: "What does a sectional chart primarily show?", opts: ["Ocean depths", "Topography, airspace, and landmarks for VFR navigation", "Only major highways", "Weather radar returns"], correct: 1, explain: "Sectional charts show terrain, obstacles, airspace boundaries, and visual landmarks used for VFR cross-country navigation."},
+      {q: "What does a VOR provide to pilots?", opts: ["Weather updates", "Radial-based directional guidance to or from a ground station", "Air traffic control clearances", "Fuel price data"], correct: 1, explain: "A VOR (VHF Omnidirectional Range) transmits radials pilots can use to navigate to or from the station."},
+      {q: "On a sectional chart, what does a magenta dashed line typically indicate?", opts: ["A military training route", "Class E airspace beginning at 700 ft AGL", "A restricted area", "A river"], correct: 1, explain: "A magenta dashed line marks the boundary of Class E airspace that begins at 700 ft AGL rather than the default 1,200 ft."},
+      {q: "What is 'dead reckoning' in navigation?", opts: ["Navigating using only GPS", "Calculating position using heading, speed, and time from a known point", "Following a VOR radial exclusively", "Navigating by radio beacons only"], correct: 1, explain: "Dead reckoning uses known heading, groundspeed, wind, and elapsed time to estimate position without external navigation aids."}
+    ],
+    flashcards: [
+      {front: "Sectional Chart", back: "The primary VFR navigation chart, showing terrain, airspace, airports, and landmarks at a scale of 1:500,000."},
+      {front: "VOR", back: "VHF Omnidirectional Range — a ground-based navigation aid transmitting 360 magnetic radials pilots can track to or from."},
+      {front: "Dead Reckoning", back: "Navigation method estimating position from a known starting point using heading, groundspeed, and elapsed time."},
+      {front: "Magnetic Variation", back: "The angular difference between true north and magnetic north at a given location, which must be applied to true courses to get magnetic headings."}
+    ]
+  },
+  performance: {
+    label: "Performance & Planning",
+    questions: [
+      {q: "What generally happens to takeoff distance as density altitude increases?", opts: ["It decreases", "It increases", "It stays the same", "It becomes irrelevant"], correct: 1, explain: "Higher density altitude means thinner air, less engine power, less propeller efficiency, and less lift — all increasing takeoff distance."},
+      {q: "What is 'weight and balance' primarily concerned with?", opts: ["Only total aircraft weight", "Total weight and the position of the center of gravity within limits", "Fuel cost calculations", "Passenger comfort only"], correct: 1, explain: "Weight and balance ensures the aircraft is within its maximum weight and that the center of gravity falls within the safe, certificated range."},
+      {q: "Why is a loaded aircraft with an aft center of gravity generally less stable?", opts: ["It has more drag", "It has reduced pitch stability and can be harder to recover from a stall", "It burns more fuel", "It flies slower"], correct: 1, explain: "An aft CG reduces the stabilizing effect of the tail, decreasing pitch stability and potentially worsening stall/spin recovery characteristics."}
+    ],
+    flashcards: [
+      {front: "Density Altitude", back: "Pressure altitude corrected for temperature deviation from standard. High density altitude degrades performance (longer takeoff rolls, reduced climb)."},
+      {front: "Center of Gravity (CG)", back: "The point where an aircraft's weight is balanced. Must stay within certificated limits for safe, controllable flight."},
+      {front: "Useful Load", back: "The difference between an aircraft's empty weight and maximum gross weight — includes fuel, passengers, baggage, and pilot."}
+    ]
+  },
+  aeromedical: {
+    label: "Aeromedical",
+    questions: [
+      {q: "What is hypoxia?", opts: ["Excess oxygen in the blood", "A deficiency of oxygen reaching body tissues", "A type of motion sickness", "A vision disorder"], correct: 1, explain: "Hypoxia is a state of oxygen deficiency in the body, which can impair judgment and performance and becomes more likely at higher altitudes."},
+      {q: "What is a common early symptom of hypoxia?", opts: ["Improved reaction time", "Impaired judgment and euphoria", "Increased visual acuity", "Lower heart rate"], correct: 1, explain: "Early hypoxia often causes subtle impairment — including poor judgment and a false sense of well-being — before more obvious symptoms appear."},
+      {q: "How long should a pilot generally wait to fly after scuba diving requiring decompression stops?", opts: ["No wait required", "At least 24 hours", "1 hour", "It doesn't matter for VFR flight"], correct: 1, explain: "Pilots are generally advised to wait at least 24 hours after diving requiring decompression stops, to reduce the risk of decompression sickness at altitude."}
+    ],
+    flashcards: [
+      {front: "Hypoxia", back: "Insufficient oxygen reaching the body's tissues. Can cause impaired judgment, euphoria, and reduced night vision, often without the pilot noticing."},
+      {front: "Hyperventilation", back: "Abnormally rapid or deep breathing, often from stress, that lowers CO2 levels and can cause dizziness, tingling, and confusion — mimicking hypoxia."},
+      {front: "Spatial Disorientation", back: "A state where a pilot's perception of position, attitude, or motion doesn't match reality — especially dangerous in clouds or at night without visual references."}
+    ]
+  }
+};
+
+const TOPIC_KEYS = Object.keys(BANK);
+
+let state = { mode: 'quiz', topic: 'all', quizPool: [], quizIndex: 0, answered: false, flashPool: [], flashIndex: 0, flipped: false };
+let stats = { answered: 0, correct: 0, streak: 0, bestStreak: 0 };
+
+async function loadStats() {
+  try {
+    const r = await window.storage.get('flightdeck-stats');
+    if (r && r.value) stats = JSON.parse(r.value);
+  } catch (e) { /* no saved stats yet */ }
+  renderGauges();
+}
+
+async function saveStats() {
+  try { await window.storage.set('flightdeck-stats', JSON.stringify(stats)); } catch (e) {}
+}
+
+function renderGauges() {
+  document.getElementById('gauge-answered').textContent = stats.answered;
+  document.getElementById('gauge-accuracy').textContent = stats.answered ? Math.round((stats.correct / stats.answered) * 100) + '%' : '—';
+  document.getElementById('gauge-streak').textContent = stats.bestStreak;
+}
+
+function buildTopicPool(bankKey) {
+  if (bankKey === 'all') {
+    let pool = [];
+    TOPIC_KEYS.forEach(k => BANK[k].questions.forEach(q => pool.push({...q, topic: k})));
+    return pool;
+  }
+  return BANK[bankKey].questions.map(q => ({...q, topic: bankKey}));
+}
+
+function buildFlashPool(bankKey) {
+  if (bankKey === 'all') {
+    let pool = [];
+    TOPIC_KEYS.forEach(k => BANK[k].flashcards.forEach(c => pool.push({...c, topic: k})));
+    return pool;
+  }
+  return BANK[bankKey].flashcards.map(c => ({...c, topic: bankKey}));
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function renderTopics() {
+  const el = document.getElementById('topics');
+  const chips = [{key: 'all', label: 'All topics'}, ...TOPIC_KEYS.map(k => ({key: k, label: BANK[k].label}))];
+  el.innerHTML = chips.map(c => `<button class="topic-chip ${state.topic === c.key ? 'active' : ''}" data-topic="${c.key}">${c.label}</button>`).join('');
+  el.querySelectorAll('.topic-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.topic = btn.dataset.topic;
+      resetSession();
+    });
+  });
+}
+
+function resetSession() {
+  state.quizPool = shuffle(buildTopicPool(state.topic));
+  state.quizIndex = 0;
+  state.answered = false;
+  state.flashPool = shuffle(buildFlashPool(state.topic));
+  state.flashIndex = 0;
+  state.flipped = false;
+  renderTopics();
+  render();
+}
+
+function render() {
+  if (state.mode === 'quiz') renderQuiz(); else renderFlash();
+}
+
+function renderQuiz() {
+  const stage = document.getElementById('stage');
+  if (state.quizIndex >= state.quizPool.length) {
+    stage.innerHTML = `<div class="done-state">
+      <div class="big">Set complete</div>
+      <p>${state.quizPool.length} questions, ${stats.answered ? Math.round((stats.correct/stats.answered)*100) : 0}% overall accuracy.</p>
+      <span class="reset-link" id="restart">Start another set →</span>
+    </div>`;
+    document.getElementById('restart').addEventListener('click', resetSession);
+    return;
+  }
+  const q = state.quizPool[state.quizIndex];
+  const letters = ['A', 'B', 'C', 'D'];
+  stage.innerHTML = `
+    <div class="card">
+      <div class="card-meta">
+        <span>${BANK[q.topic].label.toUpperCase()}</span>
+        <span>${state.quizIndex + 1} / ${state.quizPool.length}</span>
+      </div>
+      <div class="q-text">${q.q}</div>
+      <div class="options">
+        ${q.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="letter">${letters[i]}</span><span>${o}</span></button>`).join('')}
+      </div>
+      <div id="explain-area"></div>
+      <div class="stage-footer">
+        <span class="score-line">Session accuracy: <b>${stats.answered ? Math.round((stats.correct/stats.answered)*100) : 0}%</b></span>
+        <button class="next-btn" id="next-btn" disabled>Next →</button>
+      </div>
+    </div>
+  `;
+  const optEls = stage.querySelectorAll('.opt');
+  optEls.forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (state.answered) return;
+      state.answered = true;
+      const i = parseInt(btn.dataset.i);
+      optEls.forEach((b, bi) => {
+        b.disabled = true;
+        if (bi === q.correct) b.classList.add('correct');
+        else if (bi === i) b.classList.add('incorrect');
+      });
+      stats.answered++;
+      if (i === q.correct) {
+        stats.correct++;
+        stats.streak++;
+        stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
+      } else {
+        stats.streak = 0;
+      }
+      saveStats();
+      renderGauges();
+      document.getElementById('explain-area').innerHTML = `<div class="explain"><strong>${i === q.correct ? 'Correct.' : 'Not quite.'}</strong> ${q.explain}</div>`;
+      const nextBtn = document.getElementById('next-btn');
+      nextBtn.disabled = false;
+      nextBtn.addEventListener('click', () => {
+        state.quizIndex++;
+        state.answered = false;
+        renderQuiz();
+      });
+    });
+  });
+}
+
+function renderFlash() {
+  const stage = document.getElementById('stage');
+  if (state.flashPool.length === 0) {
+    stage.innerHTML = `<div class="done-state"><div class="big">No cards</div><p>Pick a topic above.</p></div>`;
+    return;
+  }
+  const c = state.flashPool[state.flashIndex];
+  stage.innerHTML = `
+    <div class="flash-card ${state.flipped ? 'flipped' : ''}" id="flash-card">
+      <div class="flash-tag">${BANK[c.topic].label.toUpperCase()} · ${state.flashIndex + 1} / ${state.flashPool.length}</div>
+      <div class="flash-front">${c.front}</div>
+      <div class="flash-back">${c.back}</div>
+      <div class="flash-hint">${state.flipped ? '' : 'Tap card to reveal'}</div>
+    </div>
+    <div class="flash-nav">
+      <button id="flash-prev">← Prev</button>
+      <button id="flash-next">Next →</button>
+    </div>
+  `;
+  document.getElementById('flash-card').addEventListener('click', () => {
+    state.flipped = !state.flipped;
+    renderFlash();
+  });
+  document.getElementById('flash-prev').addEventListener('click', (e) => {
+    e.stopPropagation();
+    state.flashIndex = (state.flashIndex - 1 + state.flashPool.length) % state.flashPool.length;
+    state.flipped = false;
+    renderFlash();
+  });
+  document.getElementById('flash-next').addEventListener('click', (e) => {
+    e.stopPropagation();
+    state.flashIndex = (state.flashIndex + 1) % state.flashPool.length;
+    state.flipped = false;
+    renderFlash();
+  });
+}
+
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.mode = btn.dataset.mode;
+    render();
+  });
+});
+
+loadStats();
+resetSession();
+</script>
+</body>
+</html>
